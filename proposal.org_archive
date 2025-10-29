@@ -1,0 +1,48 @@
+#    -*- mode: org -*-
+
+
+Archived entries from file /home/vivien/OneDrive_Personal/work/516/proposal.org
+
+
+* COMMENT Algorithm Implementation
+:PROPERTIES:
+:ARCHIVE_TIME: 2025-10-25 Sat 20:16
+:ARCHIVE_FILE: ~/OneDrive_Personal/work/516/proposal.org
+:ARCHIVE_CATEGORY: proposal
+:END:
+** Liquid Types
+I like types, OK?
+Read the Liquid Types paper
+Ok this is very neat but I'm a lot more confident in my ability to implement the IP-UNSAT thing.
+** IP for UNSAT
+I have a choice here. I can either build an IP-for-UNSAT, or an IP-for-BDDs.
+
+In the abstract, both are quite interesting, and have similar protocols.
+
+The draw of IP-for-UNSAT is that it has not been implemented, at least not in any academic paper/setting, whereas the IP-for-BDD has (by the original writers)
+Additionally it's based on Davis-Putnam, which is appealingly clean - the focus is on implementing+optimising the /interaction/ aspect, rather than on the underlying prover.
+Also it's fun and it's the first one I read okay?
+
+* COMMENT Spitballing
+:PROPERTIES:
+:ARCHIVE_TIME: 2025-10-26 Sun 18:47
+:ARCHIVE_FILE: ~/OneDrive_Personal/work/516/proposal.org
+:ARCHIVE_OLPATH: Proposed Schedule
+:ARCHIVE_CATEGORY: proposal
+:END:
+Presentations due Dec 1, so I have essentially a month to write the code.
+What are the big things to do?
+Ok this is the big list of things, I think. Now I just need to put a rough timeline on all of them.
+** Figure out the underlying DPLL
+- If I'm rolling my own do it quick
+- If I'm not rolling my own, read the docs.
+** Do the arithmetisation code
+- Basically, find a polynomial library, and write the code for all the translations between DPLL operations and polynomial operations
+*** Pivot variables?
+- I don't super get this bit.
+- understand it.
+** Build the prover+verifier
+- Honestly once you have the arithmetisation library set up this should be easy
+** Build all the glue, test, debug, and swear incoherently at a bunch of text on a screen
+** Find a test suite
+** Build all the experiments

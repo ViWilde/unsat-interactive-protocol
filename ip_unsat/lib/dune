@@ -1,0 +1,4 @@
+(library
+ (name ip_unsat)
+  (libraries core)
+ )

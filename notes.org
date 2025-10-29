@@ -1,0 +1,11 @@
+* Implementing Davis-Putnam
+** Z3
+How do we do this?
+Just use the Z3 set operations? Feels bad?
+
+** Tries
+How do we do this? Just follow the paper?
+
+** Sets
+Just basic set ops? Feels fine
+My vote is to do this for now. We can change it later if we have to. Should be fine!

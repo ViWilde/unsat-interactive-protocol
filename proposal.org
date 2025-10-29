@@ -1,0 +1,78 @@
+#+title: COS 516 Project Proposal
+#+subtitle: Short Interactive Proofs of Unsatisfiability
+#+options: date:nil
+
+#+LATEX_HEADER: \usepackage[margin=0.4in]{geometry}
+
+* Source
+/P. Czerner, J. Esparza, and V. Krasotin, “A Resolution-Based Interactive Proof System for UNSAT,” in Foundations of Software Science and Computation Structures, vol. 14575, N. Kobayashi and J. Worrell, Eds., in Lecture Notes in Computer Science, vol. 14575. , Cham: Springer Nature Switzerland, 2024, pp. 116–136./ (https://link.springer.com/10.1007/978-3-031-57231-9_6)
+
+* Introduction
+There exist short (polynomial-length) proofs that a propositional logic formula is /satisfiable/, but proving that a formula is /unsatisfiable/ may require exponential-length proofs. The existence of polynomial-length proofs for unsatisfiability would imply $\textsf{NP}=\textsf{coNP}$, which is highly unlikely.
+In the program analysis setting, proofs of unsatisfiability correspond to proofs of safety, verifying that certain error states are unreachable. So naturally we would like to have concise proofs of these safety properties.
+
+Fortunately, /interactive proofs/ of UNSAT exist that require only polynomial-time verifiers. Informally, if the Verifier is allowed to issue challenges to the Prover, it becomes possible to construct a proof of unsatisfiability that is verifiable in polynomial-time (the formal definition of an interactive proof system is given in the paper).
+Theoretical IPs for UNSAT have existed for a long time, but most use a prover that runs in the naive way - such as enumerating all possible models for a SAT problem - rather than a more optimised one.
+This paper builds an IP protocol based on the Davis-Putnam solver. Abstractly, they turn a potentially-exponential resolution proof of UNSAT into a polynomial-length interactive proof.
+Importantly, the Prover's runtime is within a polynomial factor of the underlying Davis-Putnam solver; so while it's still worst-case exponential, it becomes practically feasible.
+* Proposed Work
+Essentially, I plan to write a usable implementation of the paper's interactive protocol for UNSAT.
+I'll be implementing this in Ocaml, since it has libraries for tries and for polynomial manipulation.
+** COMMENT Tools
+- I'll be implementing this in Ocaml, since it has libraries for tries and for polynomial manipulation.
+- Using https://www.cl.cam.ac.uk/~jrh13/atp/OCaml/dp.ml as the starting point for the Davis-Putnam procedure.
+- Backup:Python
+** Experiments
+The main experiments are on:
+  1. How much time overhead is introduced by interactivity
+  2. How much does interactivity reduce the proof length
+
+Concretely, the plan is to build (or more realistically, find) a battery of tests. Then run the system in three modes:
+  1. Prover runs in isolation, outputs SAT/UNSAT
+  2. Prover runs, outputs a non-interactive resolution proof. Then, the Verifier runs non-interactively, checking the proof.
+  3. Prover and Verifier run interactively, implementing the interactive protocol for UNSAT.
+
+The relevant variables are:
+  1. The time taken by all of these modes
+  2. The  `proof length' in the interactive vs non-interactive modes. Concretely, the difference between the length of the non-interactive proof in mode (2), and the total length of the `chat log' between the Prover and Verifier in mode (3).
+
+Asymptotically, the paper proves that the interactive proof mode has at most polynomial-time overhead relative to modes (1) and (2).
+It also proves that the non-interactive proof length is potentially exponential (in the size of the formula), while the interactive proof length is at most polynomial.
+
+We expect (or more accurately hope) that in practice the time overhead will be a small factor, while the savings in proof length will be quite large, but it's hard to estimate concrete numbers from the asymptotic analysis.
+
+** Software
+- A Davis-Putnam resolution algorithm, that produces proofs of either SAT or UNSAT.
+- An /Honest Prover/ (with black-box access to a Davis-Putnam subroutine which produces resolution proofs) that returns responses to be fed into the verifier
+- A /Verifier/ that constructs challenges for the Prover and verifies its responses
+- Some ancillary utilities for analysing performance, that sort of thing
+# - Do we use an off-the-shelf DPLL-inator, or roll our own? Hopefully the former, the latter is only if we can't find a DPLL-inator that fits our spec.
+# - Investigate DPLL-inators.
+** Deliverables
+- Final Report
+- Software (DP + Prover + Verifier)
+- Test suite
+- Experiment Scripts
+- Tables/graphs of experiment data
+* Proposed Schedule
+Each component includes time for testing, and connecting it to the previous components, and all the inevitable work on gluing components together/debugging/opening fatal amounts of StackOverflow tabs.
+** Week 1: Underlying Davis-Putnam
+Building the Davis-Putnam resolution subroutine. There are existing implementations, but none of them are close enough to the abstractions in the paper - so this component looks like taking one of them and adapting it to make it more explicitly conform to the abstract pseudocode.
+** Week 2: Arithmetisation
+The core of the protocol relies on translating back and forth between logical formulae and multivariable polynomials, including translating logical `operations' (such as resolution) to and from algebraic operations.
+** Week 3: Prover + Verifier
+The prover and verifier are fairly simple algorithms, assuming the core arithmetisation API is available. Once this is done the system will be in a fully testable state (i.e not just unit tests).
+** Week 3.5: Find a test suite + Build Experiments
+Find a suite of tests/benchmarks for SAT problems, and write scripts for the experiments on top of that.
+** Week 4: Presentation + Miscellaneous
+Work on the presentation, and iron out the inevitable kinks in the system.
+This is Thanksgiving, so hopefully also a good opportunity to catch up on anything that got left behind.
+** Week 5: Buffer Time + Report
+** Week 6+: Report
+* COMMENT
+- Sunday:
+  - DPLL deep dive
+- Monday: Patch up all the things.
+* COMMENT question
+For augmented DPLL, what does the "proof of UNSAT" look like?
+Abstractly
