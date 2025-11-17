@@ -14,7 +14,8 @@ class verifier (q : zint) (w_init : zint) (idx_init : int) (n_vars : int)
     (* verifier simulates the step used to go from phi_{k-1}->phi_k, and checks if this matches the phi_k sent by the prover in the previous 'round' (the initialisation phase)*)
     (* I am reasonably confident this is correct *)
 
-    val mutable sigma = Array.init n_vars (fun _ -> Z.random_int q)
+    val mutable sigma = Array.init (n_vars+1) (fun _ -> Z.random_int q)
+    (* sigma[0] is garbage, ignored *)
 
     val mutable convinced = true
 

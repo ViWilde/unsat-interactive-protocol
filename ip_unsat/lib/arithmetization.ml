@@ -75,7 +75,7 @@ let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
 let poly_of_formula phi v sigma =
   (*v is the pivot variable, i.e we compute something univariate in v of deg <=6*)
   (* q is the prime we compute modulo *)
-  let one_minus_x = (one, -one, zero, zero, zero, zero, zero)
+  let one_minus_x = (one, neg one, zero, zero, zero, zero, zero)
   and x_cubed = (zero, zero, zero, one, zero, zero, zero) in
   let poly_of_clause clause =
     let poly_of_lit lit =

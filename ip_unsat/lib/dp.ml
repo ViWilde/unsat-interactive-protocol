@@ -70,13 +70,13 @@ let davis_putnam clauses num_vars =
     | [] ->
         hst
   in
-  loop [clauses] (List.init num_vars (fun x->x) )
+  loop [clauses] (List.init num_vars (fun x->(x+1)) ) (*vars=(1,2,3...n)*)
 (* Abstractly, a double-fold over the variable list; produces a history of clause-lists   *)
 (* TODO: This is not quite right, I haven't got macrosteps right, so we need history within a macrostep (our atomic steps are Rx, Cx) *)
 
 (* TODO: Read in a formula from a file/string *)
 
-(* Note: For loop indxes idx, we range from 1 to k. For variable indexes we go by 0...n-1 *)
+(* Note: For loop indxes idx, we range from 1 to k. For variable indexes we also go by 1...n *)
 
 
 
