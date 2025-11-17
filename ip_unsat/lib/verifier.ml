@@ -11,11 +11,12 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
     val mutable pivots = pivots_init
 
     (* So. Once both are initialised, the first round is as follows *)
-    (* idx = len(hst)-1 = k*)
+    (* idx = len(hst) = k*)
     (* verifier 'sends' sigma*)
     (* prover sends M_{k-1} *)
     (* verifier simulates the step used to go from phi_{k-1}->phi_k, and checks if this matches the phi_k sent by the prover in the previous 'round' (the initialisation phase)*)
     (* I am reasonably confident this is correct *)
+    (* DONE: THere might be a nasty off-by-one error between the history and pivot lists *)
 
     val mutable sigma = Array.init (n_vars + 1) (fun _ -> Z.random_int q)
     (* sigma[0] is garbage, ignored *)

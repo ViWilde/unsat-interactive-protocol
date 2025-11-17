@@ -75,6 +75,10 @@ let cleanup var cnf =
 (*     done *)
 (*   done ; *)
 (*   pivots *)
+let rec fold_range_hist next_fn lim hst =
+  fold_left (fun hst i -> cons (next_fn i (hd hst)) hst) hst (init lim succ)
+  
+
 
 let davis_putnam clauses num_vars : history =
   let rec cleanup_loop hst var =
@@ -109,14 +113,14 @@ let pivots num_vars : step list =
       let post_clean = cleanup_loop (cons (var, Resolve) steps) (var + 1) in
       loop post_clean (var + 1)
   in
-  loop [] 1
+  loop [(0, Resolve)] 1 (* The init value is a dummy/no-op, to make the length match up with history *)
 
 
 
 (* loop [clauses] (List.init (num_vars - 1) (fun x -> x + 1)) *)
 (*vars=(1,2,3...n)*)
 (* Abstractly, a double-fold over the variable list; produces a history of clause-lists   *)
-(* TODO: This is not quite right, I haven't got macrosteps right, so we need history within a macrostep (our atomic steps are Rx, Cx) *)
+(* DONE: This is not quite right, I haven't got macrosteps right, so we need history within a macrostep (our atomic steps are Rx, Cx) *)
 
 (* TODO: Read in a formula from a file/string *)
 

@@ -84,6 +84,7 @@ let poly_of_formula phi v sigma =
 
 (* DONE: On the empty clause (i.e false) this produces one_poly. On the empty DB it produces zero_poly. This is consistent with the arithmetisation. *)
 (* DONE: verify whether this intertwining process works (over nonbinary assignments.). Pretty sure it does, by defn of arithmetization *)
+
 exception Undefined
 
 let poly_eval ((p0, p1, p2, p3, p4, p5, p6) : polynomial) (x : zint) =
