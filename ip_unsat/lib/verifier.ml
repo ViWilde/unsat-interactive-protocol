@@ -1,11 +1,14 @@
 open Arithmetization
+open List
 
-class verifier (q : zint) (w_init : zint) (idx_init : int) (n_vars : int)
-  (pivots : Pivot.step Array.t) =
+class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
+  (n_vars : int) (pivots_init : Dp.step list) =
   object (_)
     val mutable w = w_init
 
     val mutable idx = idx_init (* Starts at k *)
+
+    val mutable pivots = pivots_init
 
     (* So. Once both are initialised, the first round is as follows *)
     (* idx = len(hst)-1 = k*)
@@ -14,7 +17,7 @@ class verifier (q : zint) (w_init : zint) (idx_init : int) (n_vars : int)
     (* verifier simulates the step used to go from phi_{k-1}->phi_k, and checks if this matches the phi_k sent by the prover in the previous 'round' (the initialisation phase)*)
     (* I am reasonably confident this is correct *)
 
-    val mutable sigma = Array.init (n_vars+1) (fun _ -> Z.random_int q)
+    val mutable sigma = Array.init (n_vars + 1) (fun _ -> Z.random_int q)
     (* sigma[0] is garbage, ignored *)
 
     val mutable convinced = true
@@ -24,7 +27,7 @@ class verifier (q : zint) (w_init : zint) (idx_init : int) (n_vars : int)
     method is_convinced = convinced
 
     method simulate_macrostep poly =
-      let pivot, step_type = pivots.(idx) in
+      let pivot, step_type = hd pivots in
       let result =
         match step_type with
         | Resolve ->
@@ -32,9 +35,19 @@ class verifier (q : zint) (w_init : zint) (idx_init : int) (n_vars : int)
         | Cleanup ->
             poly_cleanup poly
       in
+      pivots <- tl pivots ;
       if poly_eval result sigma.(pivot) == w then (
         sigma.(pivot) <- Z.random_int q ;
         w <- poly_eval result sigma.(pivot) ;
         idx <- idx - 1 )
       else convinced <- false
+
+    (* DONE We need the final step of computing B(phi) with the full final assignment *)
+    method final_step =
+      let pivot = 1 in
+      let expected_w =
+        poly_of_formula phi pivot sigma |> fun p -> poly_eval p sigma.(pivot)
+        (* Probably a better way to do this but this is accurate and uses existing primitives *)
+      in
+      if w != expected_w then convinced <- false
   end

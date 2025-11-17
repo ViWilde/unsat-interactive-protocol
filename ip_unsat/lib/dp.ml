@@ -9,6 +9,8 @@ type clause = literal list
 
 type formula = clause list
 
+type history = formula list
+
 let var_of_lit l = match l with Pos v -> v | Neg v -> v
 
 let dedup lit clause =
@@ -58,25 +60,64 @@ let cleanup var cnf =
   |> map (dedup_var var)
 
 (*Next step: Building the version of Davis-Putnam that provides a history*)
-let davis_putnam clauses num_vars =
-  let macrostep cs v rst =
-    fold_left (fun cs v -> cleanup v cs) (resolve v cs) rst
+(* Build something that gives both history and pivots, as linked lists *)
+
+(* let davis_putnam clauses n = *)
+(*   let pivots = Array.make ((n + 1) * (n / 2) +1) (0, Resolve) and *)
+(*   (history: formula list)= [] and *)
+(*   step_num = ref 1 in *)
+(*   for i = 1 to n do *)
+(*     pivots.(!step_num) <- (i, Resolve) ; *)
+(*     step_num := !step_num + 1 ; *)
+(*     for j = i + 1 to n do *)
+(*       pivots.(!step_num) <- (j, Cleanup) ; *)
+(*       step_num := !step_num + 1 *)
+(*     done *)
+(*   done ; *)
+(*   pivots *)
+
+let davis_putnam clauses num_vars : history =
+  let rec cleanup_loop hst var =
+    if var == num_vars then hst
+    else
+      let cleaned = cleanup var (hd hst) in
+      cleanup_loop (cons cleaned hst) (var + 1)
   in
-  let rec loop hst vars =
-    match vars with
-    | cur :: rest ->
-        let new_cnf = macrostep (hd hst) cur rest in
-        loop (cons new_cnf hst) rest
-    | [] ->
-        hst
+  let rec loop hst var =
+    if var == num_vars then hst
+    else
+      let resolved = resolve var (hd hst) in
+      let post_clean = cleanup_loop (cons resolved hst) (var + 1) in
+      loop post_clean (var + 1)
   in
-  loop [clauses] (List.init num_vars (fun x->(x+1)) ) (*vars=(1,2,3...n)*)
+  loop [clauses] 1
+
+
+
+type steptype = Resolve|Cleanup
+type step = variable*steptype
+
+let pivots num_vars : step list =
+  let rec cleanup_loop steps var =
+    if var == num_vars then steps
+    else
+      cleanup_loop (cons (var, Cleanup) steps) (var + 1)
+  in
+  let rec loop steps var =
+    if var == num_vars then steps
+    else
+      let post_clean = cleanup_loop (cons (var, Resolve) steps) (var + 1) in
+      loop post_clean (var + 1)
+  in
+  loop [] 1
+
+
+
+(* loop [clauses] (List.init (num_vars - 1) (fun x -> x + 1)) *)
+(*vars=(1,2,3...n)*)
 (* Abstractly, a double-fold over the variable list; produces a history of clause-lists   *)
 (* TODO: This is not quite right, I haven't got macrosteps right, so we need history within a macrostep (our atomic steps are Rx, Cx) *)
 
 (* TODO: Read in a formula from a file/string *)
 
 (* Note: For loop indxes idx, we range from 1 to k. For variable indexes we also go by 1...n *)
-
-
-

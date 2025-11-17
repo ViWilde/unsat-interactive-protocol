@@ -12,23 +12,19 @@ open Z
 
 type zint = Z.t
 
+(* Degree 6 at most (7 coeffs, with a_0=a[0], a_6=a[6]) *)
 type polynomial = zint * zint * zint * zint * zint * zint * zint
 
-(* let rec pow a = function *)
-(*   | 0 -> *)
-(*       1 *)
-(*   | 1 -> *)
-(*       a *)
-(*   | n -> *)
-(*       let b = pow a (n / 2) in *)
-(*       b * b * if n mod 2 = 0 then 1 else a *)
-
-(* Degree 6 at most (7 coeffs, with a_0=a[0], a_6=a[6]) *)
 let zero_poly : polynomial = (zero, zero, zero, zero, zero, zero, zero)
 
 let one_poly : polynomial = (one, zero, zero, zero, zero, zero, zero)
 
+let const_term p = match p with v, _, _, _, _, _, _ -> v
+
 let const_poly (value : zint) = (value, zero, zero, zero, zero, zero, zero)
+
+let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
+  (p0 mod q, p1 mod q, p2 mod q, p3 mod q, p4 mod q, p5 mod q, p6 mod q)
 
 let rec choose_prime phi phi_k =
   (* Phi is the abstract formula, phi_k is the arithmetization of the final refutation step/conclusion *)
@@ -42,8 +38,6 @@ let rec choose_prime phi phi_k =
   let guess = random_prime (size phi) in
   if phi_k mod guess == zero then choose_prime phi phi_k else guess
 (* IDEA: Steal a method from the BDD implementation? *)
-
-let const_term p = match p with v, _, _, _, _, _, _ -> v
 
 let poly_add ((p0, p1, p2, p3, p4, p5, p6) : polynomial)
     ((q0, q1, q2, q3, q4, q5, q6) : polynomial) : polynomial =
@@ -68,9 +62,6 @@ let poly_mul (p : polynomial) (q : polynomial) : polynomial =
 (* TODO: Poly mul *)
 (* Conceptual: When do we do this? Why does the <=6 guarantee hold? *)
 (*  *)
-
-let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
-  (p0 mod q, p1 mod q, p2 mod q, p3 mod q, p4 mod q, p5 mod q, p6 mod q)
 
 let poly_of_formula phi v sigma =
   (*v is the pivot variable, i.e we compute something univariate in v of deg <=6*)
