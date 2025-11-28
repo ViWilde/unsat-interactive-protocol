@@ -1,6 +1,6 @@
 (* open Ip *)
 
-let phi = [[Pos 1; Pos 2]; [Pos 1; Neg 2; Neg 3]; [Neg 1; Neg 3] ; [Neg 1; Neg 2; Neg 3]; [Pos 2; Pos 3]; [Neg 2; Pos 3]];;
+(* let phi = [[Pos 1; Pos 2]; [Pos 1; Neg 2; Neg 3]; [Neg 1; Neg 3] ; [Neg 1; Neg 2; Neg 3]; [Pos 2; Pos 3]; [Neg 2; Pos 3]];; *)
 
 (* let hist = List.rev (davis_putnam phi 3) ;; *)
 

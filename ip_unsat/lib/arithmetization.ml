@@ -33,7 +33,7 @@ let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
 
 let rec choose_prime phi phi_k =
   (* Phi is the abstract formula, phi_k is the arithmetization of the final refutation step/conclusion *)
-  if phi_k = Z.zero then Z.nextprime Z.one (* Trivial case *)
+  if phi_k == Z.zero then (Z.of_int 2) (* Trivial case *)
   else
     let random_prime (size : int) =
       let c = 1 in

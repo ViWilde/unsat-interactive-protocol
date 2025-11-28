@@ -6,13 +6,14 @@ open Read
 
 let make_prover_verifier phi n_vars =
   let history = Dp.davis_putnam phi n_vars in
-  let last, rest = hd history, tl history in
+  let last, rest = (hd history, tl history) in
   let phi_last = poly_of_formula last 0 (Array.make 0 Z.zero) |> const_term in
   let q = choose_prime phi phi_last in
-  let pivots = Dp.pivots n_vars in (* Has length == length(rest) *)
+  let pivots = Dp.pivots n_vars in
+  (* Has length == length(rest) *)
   let prov = new prover q rest pivots
   and ver =
-    new verifier phi q (Z.(mod) phi_last q) (length history) n_vars pivots
+    new verifier phi q (Z.( mod ) phi_last q) (length history) n_vars pivots
   in
   (prov, ver, length rest)
 

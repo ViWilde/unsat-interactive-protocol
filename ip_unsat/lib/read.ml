@@ -19,10 +19,19 @@ let read_first_line line : int * int =
 
 let read_clause line : clause =
   line |> split |> List.map int_of_string
-  |> List.map (fun i -> if i > 0 then Pos i else Neg (abs i))
+  |> List.filter_map (fun i ->
+      match i with
+      | 0 ->
+          None
+      | z when z > 0 ->
+          Some (Pos z)
+      | z when z < 0 ->
+          Some (Neg (abs z))
+      | _ ->
+          None )
 
-let read_formula path: formula*int =
+let read_formula path : formula * int =
   let lines = read_lines path in
-  let (vars, _)=read_first_line (hd lines) and
-    formula = List.map read_clause (tl lines) in
+  let vars, _ = read_first_line (hd lines)
+  and formula = List.map read_clause (tl lines) in
   (formula, vars)
