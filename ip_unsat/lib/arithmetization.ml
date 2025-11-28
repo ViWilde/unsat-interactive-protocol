@@ -15,6 +15,11 @@ type zint = Z.t
 (* Degree 6 at most (7 coeffs, with a_0=a[0], a_6=a[6]) *)
 type polynomial = zint * zint * zint * zint * zint * zint * zint
 
+let string_of_poly ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
+  Z.to_string p6 ^ "x^6 + " ^ Z.to_string p5 ^ "x^5 + " ^ Z.to_string p4
+  ^ "x^4 + " ^ Z.to_string p3 ^ "x^3 + " ^ Z.to_string p2 ^ "x^2+ "
+  ^ Z.to_string p1 ^ "x^1 + " ^ Z.to_string p0
+
 let zero_poly : polynomial = (zero, zero, zero, zero, zero, zero, zero)
 
 let one_poly : polynomial = (one, zero, zero, zero, zero, zero, zero)
@@ -28,15 +33,17 @@ let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
 
 let rec choose_prime phi phi_k =
   (* Phi is the abstract formula, phi_k is the arithmetization of the final refutation step/conclusion *)
-  let random_prime (size : int) =
-    let c = 1 in
-    let const = pow (Z.of_int 2) c in
-    let x = pow const size in
-    nextprime (x + random_int x)
-  and size formula = length formula in
-  (* NOTE: Should we define size better? *)
-  let guess = random_prime (size phi) in
-  if phi_k mod guess == zero then choose_prime phi phi_k else guess
+  if phi_k = Z.zero then Z.nextprime Z.one (* Trivial case *)
+  else
+    let random_prime (size : int) =
+      let c = 1 in
+      let const = pow (Z.of_int 2) c in
+      let x = pow const size in
+      nextprime (x + random_int x)
+    and size formula = length formula in
+    (* NOTE: Should we define size better? *)
+    let guess = random_prime (size phi) in
+    if congruent phi_k zero guess then choose_prime phi phi_k else guess
 (* IDEA: Steal a method from the BDD implementation? *)
 
 let poly_add ((p0, p1, p2, p3, p4, p5, p6) : polynomial)
@@ -46,7 +53,19 @@ let poly_add ((p0, p1, p2, p3, p4, p5, p6) : polynomial)
 let poly_mul (p : polynomial) (q : polynomial) : polynomial =
   let mul_by_const (a0, a1, a2, a3, a4, a5, a6) c =
     (c * a0, c * a1, c * a2, c * a3, c * a4, c * a5, c * a6)
-  and is_const_poly p = p == const_poly (const_term p) in
+  and is_const_poly p = p == const_poly (const_term p)
+  and full_mul ((p0, p1, p2, p3, p4, p5, p6) : polynomial)
+      ((q0, q1, q2, q3, q4, q5, q6) : polynomial) : polynomial =
+    ( p0 * q0
+    , (p1 * q0) + (p0 * q1)
+    , (p2 * q0) + (p1 * q1) + (p0 * q2)
+    , (p3 * q0) + (p2 * q1) + (p1 * q2) + (p0 * q3)
+    , (p4 * q0) + (p3 * q1) + (p2 * q2) + (p1 * q3) + (p0 * q4)
+    , (p5 * q0) + (p4 * q1) + (p3 * q2) + (p2 * q3) + (p1 * q4) + (p0 * q5)
+    , (p6 * q0) + (p5 * q1) + (p4 * q2) + (p3 * q3) + (p2 * q4) + (p1 * q5)
+      + (p0 * q6) )
+    (* TODO The algorithm guarantees we never get degrees above 6, but we should maybe have asserts to verify that *)
+  in
   match (is_const_poly p, is_const_poly q) with
   | true, true ->
       const_poly (const_term p * const_term q)
@@ -55,14 +74,9 @@ let poly_mul (p : polynomial) (q : polynomial) : polynomial =
   | false, true ->
       mul_by_const p (const_term q)
   | false, false ->
-      p
-(* match (p, q) with *)
-(* | (p0, p1, p2, p3, p4, p5, p6), (q0, q1, q2, q3, q4, q5, q6) -> *)
-(*     p ) *)
-(* TODO: Poly mul *)
-(* Conceptual: When do we do this? Why does the <=6 guarantee hold? *)
-(*  *)
+      full_mul p q
 
+(* Conceptual: Why does the <=6 guarantee hold? Informally -  *)
 let poly_of_formula phi v sigma =
   (*v is the pivot variable, i.e we compute something univariate in v of deg <=6*)
   (* q is the prime we compute modulo *)
@@ -99,7 +113,7 @@ let poly_resolve (poly : polynomial) =
   match poly with
   | a0, a1, a2, a3, a4, a5, a6
     when for_all (fun x -> x = Z.zero) [a2; a4; a5; a6] ->
-      const_poly (-(a3 * a1) + a1 + a0)
+      const_poly (neg (a3 * a1) + a1 + a0)
   | _ ->
       raise Undefined
 (* By the verifier - resolve a univariate polynomial *)
