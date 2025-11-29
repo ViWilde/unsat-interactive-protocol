@@ -1,0 +1,2 @@
+#!/bin/sh
+/bin/time -f "Time: %e s :: Memory: %M kb"  ./_build/default/bin/main.exe $@

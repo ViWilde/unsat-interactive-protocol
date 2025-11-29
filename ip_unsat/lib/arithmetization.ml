@@ -33,16 +33,15 @@ let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
 
 let rec choose_prime phi phi_k =
   (* Phi is the abstract formula, phi_k is the arithmetization of the final refutation step/conclusion *)
-  if phi_k == Z.zero then (Z.of_int 2) (* Trivial case *)
+  if phi_k == Z.zero then Z.of_int 2 (* Trivial case *)
   else
     let random_prime (size : int) =
       let c = 1 in
       let const = pow (Z.of_int 2) c in
       let x = pow const size in
       nextprime (x + random_int x)
-    and size formula = length formula in
-    (* NOTE: Should we define size better? *)
-    let guess = random_prime (size phi) in
+    in
+    let guess = random_prime (Dp.formula_size phi) in
     if congruent phi_k zero guess then choose_prime phi phi_k else guess
 (* IDEA: Steal a method from the BDD implementation? *)
 
