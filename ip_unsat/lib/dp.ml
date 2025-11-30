@@ -13,30 +13,20 @@ type history = formula list
 
 let var_of_lit l = match l with Pos v -> v | Neg v -> v
 
-let dedup lit clause =
-  let rec remove c =
-    match c with
+let select = filter
+
+let remove f s = filter (fun i -> not (f i)) s
+
+let rec dedup lit clause =
+    match clause with
     | h :: t ->
-        if h = lit then remove t else h :: remove t
+        if h = lit then h :: remove (fun c -> c = lit) t else h :: (dedup lit t)
     | [] ->
         []
-  in
-  let rec find_first c =
-    match c with
-    | h :: t ->
-        if h = lit then h :: remove t else h :: find_first t
-    | [] ->
-        []
-  in
-  find_first clause
 
 let dedup_var var clause = clause |> dedup (Pos var) |> dedup (Neg var)
 
 let union = append
-
-let select = filter
-
-let remove f s = filter (fun i -> not (f i)) s
 
 let cross list1 list2 =
   concat (map (fun e -> map (fun e' -> (e, e')) list2) list1)
@@ -93,6 +83,7 @@ type steptype = Resolve | Cleanup
 
 type step = variable * steptype
 
+(* TODO: rewrite iteratively, with file writes *)
 let pivots num_vars : step list =
   let rec cleanup_loop steps var =
     if var > num_vars then steps
