@@ -12,6 +12,8 @@ type formula = clause list
 type history = formula list
 
 (*--------- Serialisation*)
+(* open Out_channel *)
+module OC = Out_channel
 module S = Core.Sexp
 
 let of_formula phi =
@@ -39,8 +41,8 @@ let[@warning "-8"] to_formula (S.List cs) =
 (* spec: append, return index of the line break *)
 let append_formula channel phi =
   phi |> of_formula |> S.to_string |> output_string channel ;
-  output_string channel "\n";
-  Out_channel.pos channel
+  OC.output_string channel "\n" ;
+  OC.pos channel
 
 let var_of_lit l = match l with Pos v -> v | Neg v -> v
 
@@ -121,7 +123,8 @@ let davis_putnam clauses num_vars out_channel : formula * int64 List.t =
     | [] ->
         (phi, lines)
   in
-  resolve_loop clauses [Int64.zero] (List.init num_vars succ)
+  let _ = append_formula out_channel clauses in
+  resolve_loop clauses [0L] (List.init num_vars succ)
 
 type steptype = Resolve | Cleanup
 

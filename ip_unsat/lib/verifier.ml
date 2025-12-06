@@ -56,6 +56,7 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
             poly_cleanup poly
       in
       print_endline (Arithmetization.string_of_poly poly);
+
       pivots <- tl pivots ;
       if Z.congruent (poly_eval result sigma.(pivot)) w q then (
         sigma.(pivot) <- Z.random_int q ;
@@ -64,7 +65,9 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
         w <- Z.(mod) w q;
         (* Evaluate it on the poly given to us, in prep for the next step *)
         idx <- idx - 1 )
-      else convinced <- false
+      else
+        print_endline "UNCONVINCING";
+        convinced <- false
 
     (* DONE We need the final step of computing B(phi) with the full final assignment *)
     method final_step =

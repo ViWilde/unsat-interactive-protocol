@@ -17,7 +17,7 @@ let make_prover_verifier phi n_vars tmpfile =
   and ver =
     new verifier phi q (Z.( mod ) phi_last q) history_size n_vars pivots
   in
-  (prov, ver, history_size - 1)
+  (prov, ver, history_size)
 
 let rec loop (pearl : prover) (violet : verifier) (idx : int) =
   if idx <= 0 then (
