@@ -11,6 +11,37 @@ type formula = clause list
 
 type history = formula list
 
+(*--------- Serialisation*)
+module S = Core.Sexp
+
+let of_formula phi =
+  let of_lit lit =
+    S.Atom (string_of_int (match lit with Pos x -> x | Neg x -> -x))
+  in
+  let of_clause c = S.List (List.map of_lit c) in
+  S.List (List.map of_clause phi)
+
+exception InvalidSexp
+
+let[@warning "-8"] to_formula (S.List cs) =
+  let to_lit (S.Atom lit) =
+    match int_of_string lit with
+    | z when z > 0 ->
+        Pos z
+    | z when z < 0 ->
+        Neg (abs z)
+    | _ ->
+        raise InvalidSexp
+  in
+  let to_clause (S.List lits) = List.map to_lit lits in
+  List.map to_clause cs
+
+(* spec: append, return index of the line break *)
+let append_formula channel phi =
+  phi |> of_formula |> S.to_string |> output_string channel ;
+  output_string channel "\n";
+  Out_channel.pos channel
+
 let var_of_lit l = match l with Pos v -> v | Neg v -> v
 
 let select = filter
@@ -18,11 +49,11 @@ let select = filter
 let remove f s = filter (fun i -> not (f i)) s
 
 let rec dedup lit clause =
-    match clause with
-    | h :: t ->
-        if h = lit then h :: remove (fun c -> c = lit) t else h :: (dedup lit t)
-    | [] ->
-        []
+  match clause with
+  | h :: t ->
+      if h = lit then h :: remove (fun c -> c = lit) t else h :: dedup lit t
+  | [] ->
+      []
 
 let dedup_var var clause = clause |> dedup (Pos var) |> dedup (Neg var)
 
@@ -36,48 +67,61 @@ let contained_positively var clauses = select (fun c -> mem (Pos var) c) clauses
 let contained_negatively var clauses = select (fun c -> mem (Neg var) c) clauses
 
 (* TODO optimise algorithmically *)
-let resolve var cnf =
+let resolve phi var =
   let resolve_clause (c1, c2) =
     union c1 c2 |> remove (fun v -> var_of_lit v = var)
   in
   let paired =
-    cross (contained_positively var cnf) (contained_negatively var cnf)
+    cross (contained_positively var phi) (contained_negatively var phi)
   in
   let resolve_pairs = map resolve_clause paired
   and elimed_clauses =
-    remove (fun c -> mem (Pos var) c || mem (Neg var) c) cnf
+    remove (fun c -> mem (Pos var) c || mem (Neg var) c) phi
   in
   append elimed_clauses resolve_pairs
 
-let cleanup var cnf =
-  cnf
+let cleanup phi var =
+  phi
   |> remove (fun clause -> mem (Pos var) clause && mem (Neg var) clause)
   |> map (dedup_var var)
 
 let clause_size (c : clause) = length c
 
-let formula_size (f : formula) =
-  fold_left (fun acc c -> acc + clause_size c) 0 f
+let formula_size (phi : formula) =
+  fold_left (fun acc c -> acc + clause_size c) 0 phi
 
 let history_size (h : history) =
   fold_left (fun acc f -> acc + formula_size f) 0 h
 
 (*Building the version of Davis-Putnam that provides a history*)
-let davis_putnam clauses num_vars : history =
-  let rec cleanup_loop hst var =
-    if var > num_vars then hst
-    else
-      let cleaned = cleanup var (hd hst) in
-      cleanup_loop (cons cleaned hst) (var + 1)
+(* Spec: formula is phi_k, and the list is a list of linebreaks in the file *)
+let davis_putnam clauses num_vars out_channel : formula * int64 List.t =
+  let write = append_formula out_channel in
+  let cleanup_loop phi lines vars =
+    let clean_and_write phi var =
+      let phi' = cleanup phi var in
+      (phi', write phi')
+    in
+    fold_left
+      (fun (phi, lines) var ->
+        let phi', newline = clean_and_write phi var in
+        (phi', newline :: lines) )
+      (phi, lines) vars
   in
-  let rec loop hst var =
-    if var > num_vars then hst
-    else
-      let resolved = resolve var (hd hst) in
-      let post_clean = cleanup_loop (cons resolved hst) (var + 1) in
-      loop post_clean (var + 1)
+  let rec resolve_loop phi lines vars =
+    let full_step v vs =
+      let resolved = resolve phi v in
+      let newline = write resolved in
+      cleanup_loop resolved (newline :: lines) vs
+    in
+    match vars with
+    | v :: vs ->
+        let phi', lines' = full_step v vs in
+        resolve_loop phi' lines' vs
+    | [] ->
+        (phi, lines)
   in
-  loop [clauses] 1
+  resolve_loop clauses [Int64.zero] (List.init num_vars succ)
 
 type steptype = Resolve | Cleanup
 
@@ -96,14 +140,10 @@ let pivots num_vars : step list =
       loop post_clean (var + 1)
   in
   loop [] 1
+
 (* loop [(0, Resolve)] 1 *)
 (* The init value is a dummy/no-op, to make the length match up with history *)
 
 (* loop [clauses] (List.init (num_vars - 1) (fun x -> x + 1)) *)
 (*vars=(1,2,3...n)*)
-(* Abstractly, a double-fold over the variable list; produces a history of clause-lists   *)
-(* DONE: This is not quite right, I haven't got macrosteps right, so we need history within a macrostep (our atomic steps are Rx, Cx) *)
-
-(* DONE: Read in a formula from a file/string *)
-
 (* Note: For loop indxes idx, we range from 1 to k. For variable indexes we also go by 1...n *)

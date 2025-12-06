@@ -1,6 +1,11 @@
 (* open Ip *)
 
-(* let phi = [[Pos 1; Pos 2]; [Pos 1; Neg 2; Neg 3]; [Neg 1; Neg 3] ; [Neg 1; Neg 2; Neg 3]; [Pos 2; Pos 3]; [Neg 2; Pos 3]];; *)
+
+open Ip_unsat.Dp;;
+
+let phi = [[Pos 1; Pos 2]; [Pos 1; Neg 2; Neg 3]; [Neg 1; Neg 3] ; [Neg 1; Neg 2; Neg 3]; [Pos 2; Pos 3]; [Neg 2; Pos 3]];;
+
+Ip_unsat.Interaction.run phi 3 "/home/vivien/d/516/project/ip_unsat/tmp/boop.txt";;
 
 (* let hist = List.rev (davis_putnam phi 3) ;; *)
 

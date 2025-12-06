@@ -31,6 +31,9 @@ let const_poly (value : zint) = (value, zero, zero, zero, zero, zero, zero)
 let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
   (p0 mod q, p1 mod q, p2 mod q, p3 mod q, p4 mod q, p5 mod q, p6 mod q)
 
+let poly_size ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
+  fold_left (fun acc x -> Stdlib.(+) acc (Z.size x))  0 [p0;p1;p2;p3;p4;p5;p6]
+
 let rec choose_prime phi phi_k =
   (* Phi is the abstract formula, phi_k is the arithmetization of the final refutation step/conclusion *)
   if phi_k == Z.zero then Z.of_int 2 (* Trivial case *)
