@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Generated on 2025-12-02 Tue 19:53 -->
+<meta charset="utf-8"/>
+<title>Interactive Proofs of Unsatisfiability</title>
+<meta name="author" content="Vivienne Goyal"/>
+<style type="text/css">
+.underline { text-decoration: underline; }
+</style>
+<link rel="stylesheet" href="file:///home/vivien/.config/emacs/.local/straight/build-30.2/revealjs/dist/reveal.css"/>
+
+<link rel="stylesheet" href="file:///home/vivien/.config/emacs/.local/straight/build-30.2/revealjs/dist/theme/moon.css" id="theme"/>
+
+<link rel="stylesheet" href="fontsize.css"/>
+<script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/MathJax.js?config=TeX-AMS-MML_HTMLorMML"></script>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+<section id="sec-title-slide">
+<h1 class="title">Interactive Proofs of Unsatisfiability</h1><h2 class="author">Vivienne Goyal</h2><p class="date">Created: 2025-12-02 Tue 19:53</p>
+</section>
+<section>
+<section id="slide-1">
+<h2 id="1"><span class="section-number-2">1.</span> Background</h2>
+<div class="outline-text-2" id="text-1">
+</div>
+</section>
+<section id="slide-1-1">
+<h3 id="1-1"><span class="section-number-3">1.1.</span> Motivation</h3>
+<ul>
+<li>If a propositional formula is satisfiable, there exists a short proof of this fact</li>
+<li>Proving that a formula is <i>unsatisfiable</i> in this same way requires exponential-length proofs;</li>
+<li>Unsatisifiability corresponds to unreachability of error states</li>
+
+</ul>
+</section>
+<section id="slide-1-2">
+<h3 id="1-2"><span class="section-number-3">1.2.</span> Interactive Protocols</h3>
+<ul>
+<li>A sequence of messages between a Prover and a Verifier. The prover claims that \(x ∈ L\) (eg: a particular formula is UNSAT), and the parties exchange a polynomial number of messages. Then, the verifier either accepts or rejects.</li>
+<li>A language \(L\) has an interactive protocol if there exist algorithms \(P_{H}\), \(V\) such that \(V\) runs in polynomial time, and for any instance \(x\):
+<ul>
+<li>(Completeness) If \(x ∈ L\), running the protocol with \((V, P_{H})\) accepts.</li>
+<li>(Soundness) If \(x ∉ L\), running the protocol with \((V,P)\) for <i>any</i> \(P\) rejects with probability \(≥ 1-(2^{-n})\)</li>
+
+</ul></li>
+<li>Intuition: If \(x ∈ L\) then \(P_{H}\) can convince \(V\), but if \(x ∉ L\), no prover can &ldquo;deceive&rdquo; \(V\) into accepting.</li>
+
+</ul>
+</section>
+</section>
+<section>
+<section id="slide-2">
+<h2 id="2"><span class="section-number-2">2.</span> The Paper</h2>
+<ul>
+<li>P. Czerner, J. Esparza, and V. Krasotin, <i>“A Resolution-Based Interactive Proof System for UNSAT.”</i></li>
+
+</ul>
+</section>
+<section id="slide-2-1">
+<h3 id="2-1"><span class="section-number-3">2.1.</span> Unsatisfiability</h3>
+<ul>
+<li>(Theoretical ) IPs for UNSAT exist; rely on a prover that enumerates all possible assignments.</li>
+<li>This paper defines a notion of an interactive protocol that is &ldquo;competitive with&rdquo; an algorithm; a protocol is competitive if the time taken by the <i>prover</i> is \(O(poly(n)T(x))\), where \(T\) is the time taken by the algorithm.</li>
+<li>Main contribution: Protocol competitive with Davis-Putnam (resolution refutation),</li>
+
+</ul>
+</section>
+<section id="slide-2-2">
+<h3 id="2-2"><span class="section-number-3">2.2.</span> Basic Method</h3>
+<ul>
+<li>Recall: Davis-Putnam produces a history \(φ=φ_{1} … φ_{k}\), \(φ_{k}\) contains no variables.</li>
+<li>Goal: Convince the verifier that (1) \(φ_{k}\) is <code>UNSAT</code> and (2) \(φ_{k}\) was correctly derived from \(\varphi\)</li>
+<li>Arithmetisation \(A(φ)\) that maps CNFs to polynomials:</li>
+<li>\(Π_{σ}A(φ)=0\) iff \(σ\) satisfies \(φ\).</li>
+<li>The mapping \(M: A(φ_{i-1}) \mapsto A(φ_{i})\) <i>commutes with partial evaluation</i>; \(Π_{y_{0}}M(φ_{i-1}(x,y))=M(φ_{i-1})(x_{0},y_{0})\)</li>
+
+</ul>
+</section>
+<section id="slide-2-3">
+<h3 id="2-3"><span class="section-number-3">2.3.</span> High-level idea</h3>
+<ul>
+<li>We want to verify that a single link in the chain (\(φ_{i-1} → φ_{i}\)) was correctly derived</li>
+<li>Fix random point \(σ=(x_{0}, y_{0},z_{0}, …)\)</li>
+<li>Send the prover \(σ_{x}\) (\(σ\), but leaving \(x\) undefined)</li>
+<li>Prover sends \(p_{i}=Π_{σ_{x}}A(φ_{i})\), a univariate polynomial.</li>
+<li>Choose a <i>different</i> variable \(y\), and sets \(σ_{y}\) to be \(σ\) but undefined on \(y\).</li>
+<li>Prover sends \(q_{i-1}=Π_{σ_{y}}A(φ_{i-1})\)</li>
+<li>Compute \(q_{i}=M(q_{i-1})\), simulating the Davis-Putnam step</li>
+<li>Reject if \(q_{i}(y_{0}) ≠ p_{i}(x_{0})\)</li>
+
+</ul>
+</section>
+<section id="slide-2-4">
+<h3 id="2-4"><span class="section-number-3">2.4.</span> Visualisation</h3>
+
+<div id="org6a6804f" class="figure">
+<p><img src="diagram.jpg" alt="diagram.jpg" height="500px" />
+</p>
+</div>
+</section>
+<section id="slide-2-5">
+<h3 id="2-5"><span class="section-number-3">2.5.</span> Proof Sketch: Completeness</h3>
+<ul>
+<li>If the prover is honest:</li>
+<li>\(p_{i}(x_{0})= Π_{x_{0}}(Π_{σ_{x}}φ_{i})= Π_{σ}φ_{i}\)</li>
+<li>\(q_{i}=M(q_{i-1})= M(Π_{σ_y}φ_{i-1}) = \Pi_{σ_y}φ_i\)</li>
+<li>So if we evaluate on \(y_{0}\), we should get \(Π_{σ}φ_{i}\)</li>
+
+</ul>
+</section>
+<section id="slide-2-6">
+<h3 id="2-6"><span class="section-number-3">2.6.</span> Proof Sketch: Soundness</h3>
+<ul>
+<li><b>Schwartz-Zippel Lemma</b>:  Let \(g\) be a multivariate polynomial over a field \(F\) of total degree at most \(d\). Then, for any finite \(S ⊆ F^{m}\), \(Pr_{x ∈ S}[g(x) = 0] ≤ \frac{d}{|S|}\)</li>
+<li>Idea: A univariate polynomial has a very small number of roots, and this generalises</li>
+<li>So if the prover lies and \(A(φ_{i}) ≠ M(A(φ_{i-1}))\) , then w.h.p  they disagree at our random point \(σ\) and we identify the deception.</li>
+
+</ul>
+</section>
+</section>
+<section>
+<section id="slide-3">
+<h2 id="3"><span class="section-number-2">3.</span> My work</h2>
+<div class="outline-text-2" id="text-3">
+</div>
+</section>
+<section id="slide-3-1">
+<h3 id="3-1"><span class="section-number-3">3.1.</span> What Remains</h3>
+<ul>
+<li>Performance overhaul (mainly in the underlying Davis-Putnam solver), so that it can be tested on larger examples</li>
+<li>Fundamental problem: The proofs produced by (this version of) Davis-Putnam are shorter than &ldquo;naive&rdquo; proofs of <code>UNSAT</code> (i.e evaluations on all possible assignments), but still exponential, and so take up horrible amounts of space</li>
+
+</ul>
+</section>
+<section id="slide-3-2">
+<h3 id="3-2"><span class="section-number-3">3.2.</span> Results so far</h3>
+<ul>
+<li>Only tested on very small benchmarks</li>
+<li>The size of the refutation proof grows exponentially in the size of the formula</li>
+<li>The total size of the &ldquo;transcript&rdquo; of the IP grows much more slowly</li>
+<li>The size of the IP transcript is greater than the size of DRAT proofs (produced by <code>varisat</code>) but the gap shrinks as instances get larger.</li>
+
+</ul>
+</section>
+<section id="slide-3-3">
+<h3 id="3-3"><span class="section-number-3">3.3.</span> Example: Pigeonhole Principle</h3>
+<pre class="example">
+PHP with 6 pigeons and 5 holes:
+
+Davis-Putnam History: 1.5 million elements
+
+IP Transcript: 70 kB
+
+DRAT Proof: 20 kB
+</pre>
+</section>
+</section>
+</div>
+</div>
+<script src="file:///home/vivien/.config/emacs/.local/straight/build-30.2/revealjs/dist/reveal.js"></script>
+<script src="file:///home/vivien/.config/emacs/.local/straight/build-30.2/revealjs/plugin/markdown/markdown.js"></script>
+<script src="file:///home/vivien/.config/emacs/.local/straight/build-30.2/revealjs/plugin/notes/notes.js"></script>
+<script src="file:///home/vivien/.config/emacs/.local/straight/build-30.2/revealjs/plugin/search/search.js"></script>
+<script src="file:///home/vivien/.config/emacs/.local/straight/build-30.2/revealjs/plugin/zoom/zoom.js"></script>
+<script>
+// Full list of configuration options available here:
+// https://github.com/hakimel/reveal.js#configuration
+Reveal.initialize({
+
+controls: true,
+progress: true,
+history: false,
+center: true,
+slideNumber: 'c',
+rollingLinks: false,
+keyboard: true,
+mouseWheel: false,
+fragmentInURL: false,
+hashOneBasedIndex: false,
+pdfSeparateFragments: true,
+overview: true,
+
+transition: 'convex',
+transitionSpeed: 'default',
+
+// Plugins with reveal.js 4.x
+plugins: [ RevealMarkdown, RevealNotes, RevealSearch, RevealZoom ],
+
+// Optional libraries used to extend reveal.js
+dependencies: [
+]
+
+});
+</script>
+</body>
+</html>

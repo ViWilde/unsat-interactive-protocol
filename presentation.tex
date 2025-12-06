@@ -1,0 +1,121 @@
+% Created 2025-12-01 Mon 18:30
+% Intended LaTeX compiler: xelatex
+\documentclass[11pt]{article}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{wrapfig}
+\usepackage{rotating}
+\usepackage[normalem]{ulem}
+\usepackage{capt-of}
+\usepackage{hyperref}
+\usepackage{minted}
+\author{Vivienne Goyal}
+\date{\today}
+\title{Interactive Proofs of UNSAT}
+\hypersetup{
+ pdfauthor={Vivienne Goyal},
+ pdftitle={Interactive Proofs of UNSAT},
+ pdfkeywords={},
+ pdfsubject={},
+ pdfcreator={Emacs 30.2 (Org mode 9.7.34)}, 
+ pdflang={English}}
+\usepackage{biblatex}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+
+\section{Background}
+\label{sec:org6944839}
+\subsection{Motivation}
+\label{sec:org227e1f3}
+\begin{itemize}
+\item If a propositional formula is satisfiable, there exists a short proof of this fact
+\item Proving that a formula is \emph{unsatisfiable} in this same way requires exponential-length proofs;
+\item Unsatisifiability corresponds to unreachability of error states
+\end{itemize}
+\subsection{Interactive Protocols}
+\label{sec:orgdae957b}
+\begin{itemize}
+\item A sequence of messages between a Prover and a Verifier. The prover claims that \(x ∈ L\) (eg: a particular formula is UNSAT), and the parties exchange a polynomial number of messages. Then, the verifier either accepts or rejects.
+
+\item A language \(L\) has an interactive protocol if there exist algorithms \(P_{H}\), \(V\) such that \(V\) runs in polynomial time, and for any instance \(x\):
+\begin{itemize}
+\item (Completeness) If \(x ∈ L\), running the protocol with \((V, P_{H})\) accepts.
+\item (Soundness) If \(x ∉ L\), running the protocol with \((V,P)\) for \emph{any} \(P\) rejects with probability \(≥ 1-(2^{-n})\)
+\end{itemize}
+
+\item Intuition: If \(x ∈ L\) then \(P_{H}\) can convince \(V\), but if \(x ∉ L\), no prover can ``deceive'' \(V\) into accepting.
+\end{itemize}
+\section{The Paper}
+\label{sec:org09b1f4e}
+\subsection{Unsatisfiability}
+\label{sec:org2801262}
+\begin{itemize}
+\item (Theoretical ) IPs for UNSAT exist; rely on a prover that enumerates all possible assignments.
+\item This paper defines a notion of an interactive protocol that is ``competitive with'' an algorithm; a protocol is competitive if the time taken by the \emph{prover} is \(O(poly(n)T(x))\), where \(T\) is the time taken by the algorithm.
+\item Main contribution: Protocol competitive with Davis-Putnam (resolution refutation),
+\end{itemize}
+\subsection{Polynomial Identity Testing}
+\label{sec:orgb6ffbb6}
+\begin{itemize}
+\item \textbf{Schwartz-Zippel Lemma}:  Let \(g\) be a multivariate polynomial over a field \(F\) of total degree at most \(d\). Then, for any finite \(S ⊆ F^{m}\), \(Pr_{x ∈ S}[g(x) = 0] ≤ \frac{d}{|S|}\)
+\item Idea: A univariate polynomial has a very small number of roots. This extends to multivariable polynomials via induction
+\item So if \(P\) claims a polynomial is zero, \(V\) can verify this (with high probability) by evaluating it at a random point
+\end{itemize}
+\subsection{Basic Method}
+\label{sec:org9e9b6c7}
+\begin{itemize}
+\item Davis-Putnam produces a history \(φ=φ_{1} … φ_{k}\), \(φ_{k}\) contains no variables.
+\item Goal: Convince the verifier that
+\begin{enumerate}
+\item \(φ_{k}\) is \texttt{UNSAT}
+\item \(φ_{k}\) was correctly derived from \(\varphi\)
+\end{enumerate}
+\item Approach: Arithmetisation \(A(φ)\) that maps CNFs to polynomials, s.t
+\begin{enumerate}
+\item \(Π_{σ}A(φ)=0\) iff \(σ\) satisfies \(φ\).
+\item The mapping \(M_{i}: A(φ_{i}) \mapsto A(\text{resolve}_{x}(φ_{i}))\) can be easily computed; i.e the verifier can simulate the steps of Davis-Putnam over these polynomials
+\end{enumerate}
+\end{itemize}
+\subsection{Multivariate vs Univariate}
+\label{sec:org9c4660a}
+\begin{itemize}
+\item Problem: \(A(φ_{i})\) encodes the entirety of \(φ_{i}\) -  potentially exponential size
+\item Solution: Reduce claims about  \(A(φ_{i})\) to claims about univariate \(Π_{σ'}A(φ_{i})\)
+\end{itemize}
+\subsection{High-level idea}
+\label{sec:org22d1ea4}
+\begin{itemize}
+\item Fix partial assignment \(σ_{x}\) (that leaves variable \(x\) undefined)
+\item Prover sends \(p_{i}=Π_{σ_{x}}A(φ_{i})\), a univariate polynomial.
+\item Verifier extends to \(σ = (σ_{x},x_{0})\), sets \(w=p_{i}(x_{0})\).
+\item Then chooses a \emph{different} variable \(y\), and sets \(σ_{y}\) to agree with \(σ\), but undefined on \(y\).
+\item Prover sends \(p_{i-1}=Π_{σ_{y}}A(φ_{i-1})\)
+\item Verifier computes \(q=M_{i}(p_{i-1})\), simulating the Davis-Putnam step, and checks that \(q(σ(y))=w\)
+\end{itemize}
+\subsection{Proof Sketch}
+\label{sec:orgc13913b}
+\begin{itemize}
+\item If the prover is honest:
+\item \(M_{i}(p_{i-1})= M_i(Π_{σ_y}φ_{i-1}) = \Pi_{σ_y}φ_i\).
+\item So if we evaluate it on \(σ(y)\), we should get \(Π_{σ}φ_{i}\), which is exactly \(w\)
+\item If the prover is dishonest : If these two polynomials are not equal, then w.h.p they disagree on the random point \(σ\) and so we identify the deception.
+\end{itemize}
+\section{My work}
+\label{sec:orgef708a7}
+\subsection{What Remains}
+\label{sec:org47ab9f2}
+\begin{itemize}
+\item Performance tuning (mainly in the underlying Davis-Putnam solver), so that it can be tested on larger examples
+\item Fundamental problem: The proofs produced by (this version of) Davis-Putnam are shorter than ``naive'' proofs of \texttt{UNSAT} (i.e evaluations on all possible assignments), but still exponential, and so take up horrible amounts of space
+\end{itemize}
+\subsection{Results so far}
+\label{sec:org78ce660}
+\begin{itemize}
+\item The size of the refutation proof grows exponentially in the size of the formula
+\item The total size of the ``transcript'' of the IP grows much more slowly
+\item The size of the IP transcript is greater than the size of DRAT proofs (produced by \texttt{varisat}) but the gap shrinks as instances get larger.
+\end{itemize}
+\end{document}

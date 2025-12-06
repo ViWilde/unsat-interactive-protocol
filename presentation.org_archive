@@ -1,0 +1,28 @@
+#    -*- mode: org -*-
+
+
+Archived entries from file /home/vivien/OneDrive_Personal/work/516/project/presentation.org
+
+
+* Crud
+:PROPERTIES:
+:ARCHIVE_TIME: 2025-12-01 Mon 15:53
+:ARCHIVE_FILE: ~/OneDrive_Personal/work/516/project/presentation.org
+:ARCHIVE_OLPATH: Background/Trick: Multivariate vs Univariate
+:ARCHIVE_CATEGORY: presentation
+:END:
+Suppose we've verified that $φ_{i+1} … φ_{k}$ have been correctly/honestly derived from $φ_{k}$, and want to verify that $φ_{i}$ was correct as well.
+
+Fix a (random, chosen by the verifier) assignment $σ$ that is undefined on $x_{i}$
+The prover sends $p_{i}=Π_{σ}A(φ_{i})$, that is undefined on $x_{i}$
+
+The verifier sets $w=p_{i}(x_{0})$ (evaluating on some randomly chosen value), and sends $σ(x_{i})=x_{0}$ to the prover
+
+Let $σ'$ be an assignment that matches $σ$ but is undefined on the pivot variable $x_{i-1}$.
+The prover sends $p=Π_{σ'}A(φ_{i-1})$ a univariate polynomial in $x_{i-1}$
+The verifier computes $p' = P_{M_{i}}(p)$ (i.e it simulates the Davis-Putnam step that takes $φ_{i-1} → φ_{i}$), and checks that
+$w=p'(σ(x))$.
+
+If this is true, then W.H.P $$
+This way the verifier isn't just reduplicating the entire Davis-Putnam procedure itself.
+

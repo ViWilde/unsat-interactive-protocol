@@ -190,6 +190,8 @@ How do we do a static verifier for this?
 - Make =davis_putnam= stream the history element-by-element to a file (each element is a formula), and return the last element only.
 - Then, make our =prover= take in a file (path to a history) and read entry-by-entry from there
 - Sexp or Json? It's a list-of-lists-of-lists-of-lists-of-whatever, Sexp.
+- As we write lines, we can mark the locations of the newlines. Then, we can pass this in to the prover/verifier. Then we can pretty easily read line-by-line in reverse order, just by popping the locations of line-starts.
+- Ok this is pretty normal why did we not realise it before? 
 *** TODO Imperative?
 - Do we want to make this imperative?
 - We could. 
