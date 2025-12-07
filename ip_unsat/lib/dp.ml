@@ -38,11 +38,12 @@ let[@warning "-8"] to_formula (S.List cs) =
   let to_clause (S.List lits) = List.map to_lit lits in
   List.map to_clause cs
 
-(* spec: append, return index of the line break *)
+(* spec: append, return index of the start of this formula *)
 let append_formula channel phi =
+  let start = OC.pos channel in
   phi |> of_formula |> S.to_string |> output_string channel ;
   OC.output_string channel "\n" ;
-  OC.pos channel
+  start
 
 let var_of_lit l = match l with Pos v -> v | Neg v -> v
 

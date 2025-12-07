@@ -14,7 +14,7 @@ class prover (q : zint) (pivots_init : Dp.step list) (idx_init : int)
 
     val mutable pivots = pivots_init
 
-    val mutable lines = (tl (tl lines)) (* the last entry in lines is the EOF, ignore that *)
+    val mutable lines = (tl lines) (* the last entry in lines is the start of the empty formula, ignore that *)
 
     (* So. The verifier knows the w corresponding to phi_last. So the first thing we send should be M_{k-1} *)
 
