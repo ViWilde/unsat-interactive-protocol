@@ -1,2 +1,5 @@
 _build
 */_build
+benchmarks-mini
+profiling-outputs
+varisat-proofs

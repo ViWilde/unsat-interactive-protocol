@@ -8,7 +8,8 @@ problems = [
     ["parity", 5],
     ["php", 4, 3],
     ["php", 3, 2],
-    # ["php", 5, 4],
+    ["php", 5, 4],
+    ["bphp",7,6]
 ]
 
 def run_cmd(s):

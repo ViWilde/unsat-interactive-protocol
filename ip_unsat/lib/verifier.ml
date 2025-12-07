@@ -28,10 +28,14 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
     val mutable total_received = Z.size w_init + Z.size q
     (* Initially: Size of w_init + size of q, add on the size of every polynomial as we receive it. *)
 
+    val mutable time = 0.0
+
     (* A machine word is 64 bits, i.e 8 bytes *)
     method bytes_sent = total_sent * 8
 
     method bytes_received = total_received * 8
+
+    method vtime = time
 
     val mutable convinced = true
 
@@ -49,6 +53,7 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
 
     method simulate_macrostep poly =
       total_received <- total_received + poly_size poly ;
+      let t = Sys.time () in
       let pivot, step_type = hd pivots in
       (* DONE mod vs rem *)
       let result =
@@ -67,11 +72,12 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
         w <- Z.( mod ) w q ;
         (* Evaluate it on the poly given to us, in prep for the next step *)
         idx <- idx - 1 )
-      else (
-        convinced <- false )
+      else convinced <- false ;
+      time <- time +. (Sys.time () -. t)
 
     (* DONE We need the final step of computing B(phi) with the full final assignment *)
     method final_step =
+      let t = Sys.time () in
       let pivot = 1 in
       let expected_w =
         poly_of_formula phi pivot sigma
@@ -79,6 +85,6 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
         |> fun p -> poly_eval p sigma.(pivot)
         (* Probably a better way to do this but this is accurate and uses existing primitives *)
       in
-      if not (Z.congruent w expected_w q) then (
-        convinced <- false )
+      if not (Z.congruent w expected_w q) then convinced <- false ;
+      time <- time +. (Sys.time () -. t)
   end

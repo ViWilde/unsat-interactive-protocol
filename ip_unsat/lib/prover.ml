@@ -6,7 +6,7 @@ open In_channel
 exception End_Of_History
 
 class prover (q : zint) (pivots_init : Dp.step list) (idx_init : int)
-  (history_channel: in_channel) (lines : int64 list) =
+  (history_channel : in_channel) (lines : int64 list) =
   object (self)
     val mutable history_channel = history_channel
 
@@ -14,7 +14,10 @@ class prover (q : zint) (pivots_init : Dp.step list) (idx_init : int)
 
     val mutable pivots = pivots_init
 
-    val mutable lines = (tl lines) (* the last entry in lines is the start of the empty formula, ignore that *)
+    val mutable lines = tl lines
+    (* the last entry in lines is the start of the empty formula, ignore that *)
+
+    val mutable time = 0.0
 
     (* So. The verifier knows the w corresponding to phi_last. So the first thing we send should be M_{k-1} *)
 
@@ -22,6 +25,7 @@ class prover (q : zint) (pivots_init : Dp.step list) (idx_init : int)
 
     method channel = history_channel
 
+    method ptime = time
 
     method get_history_line =
       let line_start = hd lines in
@@ -34,11 +38,13 @@ class prover (q : zint) (pivots_init : Dp.step list) (idx_init : int)
           raise End_Of_History
 
     method send sigma =
+      let t = Sys.time () in
       let pivot = fst (hd pivots) and phi = self#get_history_line in
       (*This is the pivot corresponding to the step from state i -> i+1, and the formula phi_i *)
       idx <- idx - 1 ;
       (* history <- tl history ; *)
       pivots <- tl pivots ;
-      poly_of_formula phi pivot sigma |> poly_mod q
-    (* This sends the polynomial corresponding to state i *)
+      let p = poly_of_formula phi pivot sigma |> poly_mod q in
+      time <- time +. (Sys.time () -. t) ;
+      p
   end

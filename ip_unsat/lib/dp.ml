@@ -45,6 +45,8 @@ let append_formula channel phi =
   OC.output_string channel "\n" ;
   start
 
+(* Logic *)
+
 let var_of_lit l = match l with Pos v -> v | Neg v -> v
 
 let select = filter
@@ -60,28 +62,33 @@ let rec dedup lit clause =
 
 let dedup_var var clause = clause |> dedup (Pos var) |> dedup (Neg var)
 
-let union = append
+(* let union = append *)
 
-let cross list1 list2 =
+let cross (list1, list2) =
   concat (map (fun e -> map (fun e' -> (e, e')) list2) list1)
 
-let contained_positively var clauses = select (fun c -> mem (Pos var) c) clauses
-
-let contained_negatively var clauses = select (fun c -> mem (Neg var) c) clauses
+let contained phi var =
+  fold_left
+    (fun (pos, neg) clause ->
+      match (mem (Pos var) clause, mem (Neg var) clause) with
+      | true, true ->
+          (clause :: pos, clause :: neg)
+      | false, false ->
+          (pos, neg)
+      | true, false ->
+          (clause :: pos, neg)
+      | false, true ->
+          (pos, clause :: neg) )
+    ([], []) phi
 
 (* TODO optimise algorithmically *)
 let resolve phi var =
   let resolve_clause (c1, c2) =
-    union c1 c2 |> remove (fun v -> var_of_lit v = var)
+    append c1 c2 |> remove (fun v -> var_of_lit v = var)
   in
-  let paired =
-    cross (contained_positively var phi) (contained_negatively var phi)
-  in
-  let resolve_pairs = map resolve_clause paired
-  and elimed_clauses =
-    remove (fun c -> mem (Pos var) c || mem (Neg var) c) phi
-  in
-  append elimed_clauses resolve_pairs
+  let resolve_pairs = map resolve_clause (cross (contained phi var))
+  and elimed_var = remove (fun c -> mem (Pos var) c || mem (Neg var) c) phi in
+  append elimed_var resolve_pairs
 
 let cleanup phi var =
   phi

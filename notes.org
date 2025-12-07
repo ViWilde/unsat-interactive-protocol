@@ -186,7 +186,7 @@ How do we do a static verifier for this?
 ** TODO Code
 - Use  =Iter= in all places where I use map/fold/filter/etc
 - Make everything tail recursive
-*** Architecture
+*** DONE Architecture
 - Make =davis_putnam= stream the history element-by-element to a file (each element is a formula), and return the last element only.
 - Then, make our =prover= take in a file (path to a history) and read entry-by-entry from there
 - Sexp or Json? It's a list-of-lists-of-lists-of-lists-of-whatever, Sexp.
@@ -200,3 +200,24 @@ How do we do a static verifier for this?
 We can optimise the heck out of these parts
 ** TODO Algorithmic
 Based on the BDD ICDP repo
+
+** Better representation of clauses/formulae
+- A formula is a /hashmap/ of the form (clause -> num_occurences)
+- Each clause is a /hashmap/ of (var -> (num_pos_occurences, num_neg_occurences))
+
+This should be considerable non-asymptotic speedup, between the duplicate elimination and the use of sets over lists.
+*** Resolution
+- For each clause $C$ containing $v$ (that appears $n$ times)
+  - For each clause $C'$ containing $¬ v$ (appearing $m$ times)
+    - Introduce a new clause, that appears $n*m$ times, that is just the union of both sets
+- For every clause, delete the element $v$ from it.
+*** Cleanup
+Iterate over the clauses.
+For each clause:
+1. remove it for any var, num_pos and num_neg both nonzero
+2. else, simply set whichever of those is nonzero to just $1$
+
+*** Polynomial
+- Define a polynomial_power function
+- Multiply all the lits together (each raised to the power num_occurences as appropriate)   
+- Add all the clauses (each multiplied by the constant num_occurences)
