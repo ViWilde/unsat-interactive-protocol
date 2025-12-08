@@ -1,6 +1,6 @@
 (library
  (name ip_unsat)
- (libraries zarith core)
+ (libraries zarith core parmap)
  (ocamlopt_flags
   (:standard "-O3"))
 

@@ -9,6 +9,7 @@
 open List
 open Dp
 open Z
+open Parmap
 
 type zint = Z.t
 
@@ -32,7 +33,10 @@ let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
   (p0 mod q, p1 mod q, p2 mod q, p3 mod q, p4 mod q, p5 mod q, p6 mod q)
 
 let poly_size ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
-  fold_left (fun acc x -> Stdlib.(+) acc (Z.size x))  0 [p0;p1;p2;p3;p4;p5;p6]
+  fold_left
+    (fun acc x -> Stdlib.( + ) acc (Z.size x))
+    0
+    [p0; p1; p2; p3; p4; p5; p6]
 
 let rec choose_prime phi phi_k =
   (* Phi is the abstract formula, phi_k is the arithmetization of the final refutation step/conclusion *)
@@ -42,7 +46,8 @@ let rec choose_prime phi phi_k =
       let c = 1 in
       let const = pow (Z.of_int 2) c in
       let x = pow const size in
-      nextprime (x + random_int x)
+      (* nextprime (x + random_int x) *)
+      nextprime x
     in
     let guess = random_prime (Dp.formula_size phi) in
     if congruent phi_k zero guess then choose_prime phi phi_k else guess
@@ -82,6 +87,7 @@ let poly_mul (p : polynomial) (q : polynomial) : polynomial =
 let poly_of_formula phi v sigma =
   (*v is the pivot variable, i.e we compute something univariate in v of deg <=6*)
   (* q is the prime we compute modulo *)
+  let ncores = Parmap.get_default_ncores () in (* FIXME *)
   let one_minus_x = (one, neg one, zero, zero, zero, zero, zero)
   and x_cubed = (zero, zero, zero, one, zero, zero, zero) in
   let poly_of_clause clause =
@@ -92,11 +98,11 @@ let poly_of_formula phi v sigma =
       | Neg var ->
           if var == v then x_cubed else const_poly (pow sigma.(var) 3)
     in
-    fold_left (fun acc lit -> poly_mul acc (poly_of_lit lit)) one_poly clause
+    Parmap.parmapfold ~ncores:ncores poly_of_lit (L clause) poly_mul one_poly poly_mul
+    (* fold (fun acc lit -> poly_mul acc (poly_of_lit lit)) one_poly clause *)
   in
-  fold_left
-    (fun acc clause -> poly_add acc (poly_of_clause clause))
-    zero_poly phi
+  Parmap.parmapfold ~ncores:ncores poly_of_clause (L phi) poly_add zero_poly poly_add
+(* fold_left (fun acc clause -> poly_add acc (poly_of_clause clause)) zero_poly phi *)
 
 (* DONE: On the empty clause (i.e false) this produces one_poly. On the empty DB it produces zero_poly. This is consistent with the arithmetisation. *)
 (* DONE: verify whether this intertwining process works (over nonbinary assignments.). Pretty sure it does, by defn of arithmetization *)
