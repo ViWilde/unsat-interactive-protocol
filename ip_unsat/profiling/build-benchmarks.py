@@ -53,6 +53,10 @@ def run_benchmarks():
 
 
 def run_benchmarks_averaged():
+    try:
+        os.mkdir("profiling-outputs")
+    except:
+        pass
     for problem in problems:
         stringed = [str(i) for i in problem]
         basename = "-".join(stringed)
@@ -74,8 +78,8 @@ def run_benchmarks_averaged():
                 data[k] += internal[k] / repeats  # Averaging
             for k in time_stats.keys():
                 time_stats[k] += external[k] / repeats
-    with open(f"profiling-outputs/{basename}.timing", "w") as outfile:
-        json.dump(data | time_stats, outfile, indent=4)
+        with open(f"profiling-outputs/{basename}.json", "w") as outfile:
+            dump(data | time_stats, outfile, indent=4)
 
 
 if __name__ == "__main__":

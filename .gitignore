@@ -9,3 +9,6 @@ varisat-proofs
 *.org_archive
 *.html
 
+notes.org
+*.pyg
+*.tex

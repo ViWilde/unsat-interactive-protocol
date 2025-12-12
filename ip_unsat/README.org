@@ -1,0 +1,25 @@
+* Overview
+An implementation of the paper P. Czerner, J. Esparza, and V. Krasotin, /“A Resolution-Based Interactive Proof System for UNSAT.”/ (2024), for COS 516.
+
+* Building
+Simply running =dune build= should compile the project to the =_build= directory, and create a =main.exe= file somewhere within it (assuming, of course, that you have Ocaml + Dune set up on your system)
+
+* Usage
+=main.exe <path-to-cnf>= will read the formula from path-to-cnf in DiMacs format, and attempt to run the interactive protocol on it; at the end it will print out a JSON string with the structure
+
+#+begin_src ocaml
+type profile =
+  { bytes_sent: int
+  ; bytes_received: int
+  ; vtime: float
+  ; ptime: float
+  ; result: bool
+  ; dp_time: float
+  ; dp_proof_size: int}
+#+end_src
+* Tests
+Running =python profiling/build-benchmarks.py make= will
+1. Generate CNFs and place them in =benchmarks-mini= (requires =cnfgen=)
+2. Generate Varisat proofs of unsatisfiability for those CNFs and place them in =varisat-proofs=
+
+Then, running =python profiling/build-benchmarks.py run= will run the interactive protocol on the benchmarks ten times each, take the average of the performance stats, and write the output to json files in =profiling-outputs=
