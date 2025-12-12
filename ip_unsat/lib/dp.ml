@@ -4,15 +4,16 @@ type variable = int
 
 type literal = Pos of variable | Neg of variable
 
-type clause = literal list
-(* Should be a set, ideally. Faster *)
+type formula_list = literal list list
 
-type formula = clause list
+type formula_array = literal array array
 
-type history = formula list
+let to_array (phi : formula_list) = List.map Array.of_list phi |> Array.of_list
+
+let to_list (phi : formula_array) = Array.map Array.to_list phi |> Array.to_list
 
 (*--------- Serialisation*)
-(* open Out_channel *)
+
 module OC = Out_channel
 module S = Core.Sexp
 
@@ -35,8 +36,8 @@ let[@warning "-8"] to_formula (S.List cs) =
     | _ ->
         raise InvalidSexp
   in
-  let to_clause (S.List lits) = List.map to_lit lits in
-  List.map to_clause cs
+  let to_clause (S.List lits) = Array.map to_lit (Array.of_list lits) in
+  Array.map to_clause (Array.of_list cs)
 
 (* spec: append, return index of the start of this formula *)
 let append_formula channel phi =
@@ -61,8 +62,6 @@ let rec dedup lit clause =
       []
 
 let dedup_var var clause = clause |> dedup (Pos var) |> dedup (Neg var)
-
-(* let union = append *)
 
 let cross (list1, list2) =
   concat (map (fun e -> map (fun e' -> (e, e')) list2) list1)
@@ -95,17 +94,8 @@ let cleanup phi var =
   |> remove (fun clause -> mem (Pos var) clause && mem (Neg var) clause)
   |> map (dedup_var var)
 
-let clause_size (c : clause) = length c
-
-let formula_size (phi : formula) =
-  fold_left (fun acc c -> acc + clause_size c) 0 phi
-
-let history_size (h : history) =
-  fold_left (fun acc f -> acc + formula_size f) 0 h
-
-(*Building the version of Davis-Putnam that provides a history*)
 (* Spec: formula is phi_k, and the list is a list of linebreaks in the file *)
-let davis_putnam clauses num_vars out_channel : formula * int64 List.t =
+let davis_putnam clauses num_vars out_channel : formula_list * int64 List.t =
   let write = append_formula out_channel in
   let cleanup_loop phi lines vars =
     let clean_and_write phi var =
@@ -138,7 +128,7 @@ type steptype = Resolve | Cleanup
 
 type step = variable * steptype
 
-(* TODO: rewrite iteratively, with file writes *)
+
 let pivots num_vars : step list =
   let rec cleanup_loop steps var =
     if var > num_vars then steps

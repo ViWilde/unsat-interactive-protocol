@@ -1,8 +1,7 @@
 (library
  (name ip_unsat)
- (libraries zarith core parmap)
+ (libraries zarith core parmap yojson ppx_yojson_conv_lib)
+ (preprocess
+  (pps ppx_yojson_conv))
  (ocamlopt_flags
-  (:standard "-O3"))
-
- )
-
+  (:standard "-O3")))

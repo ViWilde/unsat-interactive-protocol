@@ -42,7 +42,6 @@ class prover (q : zint) (pivots_init : Dp.step list) (idx_init : int)
       let pivot = fst (hd pivots) and phi = self#get_history_line in
       (*This is the pivot corresponding to the step from state i -> i+1, and the formula phi_i *)
       idx <- idx - 1 ;
-      (* history <- tl history ; *)
       pivots <- tl pivots ;
       let p = poly_of_formula phi pivot sigma |> poly_mod q in
       time <- time +. (Sys.time () -. t) ;

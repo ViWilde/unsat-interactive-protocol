@@ -1,7 +1,7 @@
 open Arithmetization
 open List
 
-class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
+class verifier (phi : Dp.formula_array) (q : zint) (w_init : zint) (idx_init : int)
   (n_vars : int) (pivots_init : Dp.step list) =
   object (_)
     val mutable w = w_init
@@ -44,7 +44,7 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
     method is_convinced = convinced
 
     method check_init =
-      (* Hack: We set total_sent+=size(sigmaend) *)
+      (* Hack: We set total_sent+=size(sigma) *)
       total_sent <- Array.fold_left (fun acc x -> acc + Z.size x) 0 sigma ;
       if w = Z.zero then (
         convinced <- false ;
@@ -55,7 +55,6 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
       total_received <- total_received + poly_size poly ;
       let t = Sys.time () in
       let pivot, step_type = hd pivots in
-      (* DONE mod vs rem *)
       let result =
         match step_type with
         | Resolve ->
@@ -63,13 +62,12 @@ class verifier (phi : Dp.formula) (q : zint) (w_init : zint) (idx_init : int)
         | Cleanup ->
             poly_cleanup poly
       in
-      (* print_endline (Arithmetization.string_of_poly poly) ; *)
       pivots <- tl pivots ;
       if Z.congruent (poly_eval result sigma.(pivot)) w q then (
         sigma.(pivot) <- Z.random_int q ;
         total_sent <- total_sent + Z.size sigma.(pivot) ;
         w <- poly_eval poly sigma.(pivot) ;
-        w <- Z.( mod ) w q ;
+        w <- Z.rem w q ;
         (* Evaluate it on the poly given to us, in prep for the next step *)
         idx <- idx - 1 )
       else convinced <- false ;

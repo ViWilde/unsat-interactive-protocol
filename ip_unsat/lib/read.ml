@@ -17,7 +17,7 @@ let read_first_line line : int * int =
   line |> split |> fun s -> (int_of_string (nth s 2), int_of_string (nth s 3))
 (* num vars * num clauses *)
 
-let read_clause line : clause =
+let read_clause line : (literal list)=
   line |> split |> List.map int_of_string
   |> List.filter_map (fun i ->
       match i with
@@ -30,7 +30,7 @@ let read_clause line : clause =
       | _ ->
           None )
 
-let read_formula path : formula * int =
+let read_formula path : formula_list * int =
   let lines = read_lines path in
   let vars, _ = read_first_line (hd lines)
   and formula = List.map read_clause (tl lines) in

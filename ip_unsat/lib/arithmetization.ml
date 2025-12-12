@@ -1,15 +1,11 @@
 (* Translating between logical formulae (lists of clauses) and polynomials *)
 
 (* DONE: Import DavisPutnam properly *)
-
 (* DONE: Port to Zarith *)
 (* DONE: Prime-guesser (just use Zarith, use random.int and nextprime) *)
 (* DONE (I think): Make everything modulo our prime *)
-(* TODO: Polynomial multiplication: Tedium *)
-open List
 open Dp
 open Z
-open Parmap
 
 type zint = Z.t
 
@@ -33,7 +29,7 @@ let poly_mod (q : zint) ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
   (p0 mod q, p1 mod q, p2 mod q, p3 mod q, p4 mod q, p5 mod q, p6 mod q)
 
 let poly_size ((p0, p1, p2, p3, p4, p5, p6) : polynomial) =
-  fold_left
+  List.fold_left
     (fun acc x -> Stdlib.( + ) acc (Z.size x))
     0
     [p0; p1; p2; p3; p4; p5; p6]
@@ -46,12 +42,12 @@ let rec choose_prime phi phi_k =
       let c = 1 in
       let const = pow (Z.of_int 2) c in
       let x = pow const size in
-      (* nextprime (x + random_int x) *)
-      nextprime x
+      nextprime (random_int x)
+    and size =
+      Array.fold_left (fun acc c -> Stdlib.( + ) acc (Array.length c)) 0 phi
     in
-    let guess = random_prime (Dp.formula_size phi) in
+    let guess = random_prime size in
     if congruent phi_k zero guess then choose_prime phi phi_k else guess
-(* IDEA: Steal a method from the BDD implementation? *)
 
 let poly_add ((p0, p1, p2, p3, p4, p5, p6) : polynomial)
     ((q0, q1, q2, q3, q4, q5, q6) : polynomial) : polynomial =
@@ -71,7 +67,6 @@ let poly_mul (p : polynomial) (q : polynomial) : polynomial =
     , (p5 * q0) + (p4 * q1) + (p3 * q2) + (p2 * q3) + (p1 * q4) + (p0 * q5)
     , (p6 * q0) + (p5 * q1) + (p4 * q2) + (p3 * q3) + (p2 * q4) + (p1 * q5)
       + (p0 * q6) )
-    (* TODO The algorithm guarantees we never get degrees above 6, but we should maybe have asserts to verify that *)
   in
   match (is_const_poly p, is_const_poly q) with
   | true, true ->
@@ -83,11 +78,9 @@ let poly_mul (p : polynomial) (q : polynomial) : polynomial =
   | false, false ->
       full_mul p q
 
-(* Conceptual: Why does the <=6 guarantee hold? Informally -  *)
-let poly_of_formula phi v sigma =
+let poly_of_formula (phi : formula_array) v sigma =
   (*v is the pivot variable, i.e we compute something univariate in v of deg <=6*)
-  (* q is the prime we compute modulo *)
-  let ncores = Parmap.get_default_ncores () in (* FIXME *)
+  let ncores = Parmap.get_default_ncores () in
   let one_minus_x = (one, neg one, zero, zero, zero, zero, zero)
   and x_cubed = (zero, zero, zero, one, zero, zero, zero) in
   let poly_of_clause clause =
@@ -98,14 +91,13 @@ let poly_of_formula phi v sigma =
       | Neg var ->
           if var == v then x_cubed else const_poly (pow sigma.(var) 3)
     in
-    Parmap.parmapfold ~ncores:ncores poly_of_lit (L clause) poly_mul one_poly poly_mul
-    (* fold (fun acc lit -> poly_mul acc (poly_of_lit lit)) one_poly clause *)
+    Array.fold_left
+      (fun acc lit -> poly_mul acc (poly_of_lit lit))
+      one_poly clause
   in
-  Parmap.parmapfold ~ncores:ncores poly_of_clause (L phi) poly_add zero_poly poly_add
-(* fold_left (fun acc clause -> poly_add acc (poly_of_clause clause)) zero_poly phi *)
+  Parmap.parmapfold ~ncores poly_of_clause (A phi) poly_add zero_poly poly_add
 
 (* DONE: On the empty clause (i.e false) this produces one_poly. On the empty DB it produces zero_poly. This is consistent with the arithmetisation. *)
-(* DONE: verify whether this intertwining process works (over nonbinary assignments.). Pretty sure it does, by defn of arithmetization *)
 
 exception Undefined
 
@@ -120,7 +112,7 @@ let poly_eval ((p0, p1, p2, p3, p4, p5, p6) : polynomial) (x : zint) =
 let poly_resolve (poly : polynomial) =
   match poly with
   | a0, a1, a2, a3, a4, a5, a6
-    when for_all (fun x -> x = Z.zero) [a2; a4; a5; a6] ->
+    when List.for_all (fun x -> x = Z.zero) [a2; a4; a5; a6] ->
       const_poly (neg (a3 * a1) + a1 + a0)
   | _ ->
       raise Undefined

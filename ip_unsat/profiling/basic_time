@@ -1,2 +1,3 @@
 #!/bin/sh
-/bin/time -f "Time: %e s :: Memory: %M kb"  ./_build/default/bin/main.exe $@
+# /bin/time -f "Time: %e s :: Memory: %M kb"  ./_build/default/bin/main.exe $@
+/bin/time -f '{"total_time": %e, "peak_memory": %M}'  ./_build/default/bin/main.exe $@

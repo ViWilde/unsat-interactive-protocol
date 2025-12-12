@@ -1,5 +1,11 @@
 _build
 */_build
+
 benchmarks-mini
 profiling-outputs
 varisat-proofs
+*.pdf
+*.log
+*.org_archive
+*.html
+
